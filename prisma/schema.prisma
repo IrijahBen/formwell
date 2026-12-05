@@ -1,0 +1,223 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Catalogue
+// ---------------------------------------------------------------------------
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  sortOrder Int      @default(0)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Deleting a category never deletes its books (Book.category is SetNull).
+  books Book[]
+
+  @@index([published, sortOrder])
+}
+
+model Book {
+  id               String   @id @default(cuid())
+  title            String
+  slug             String?  @unique // back-filled for rows created before slugs existed
+  shortDescription String   @default("")
+  description      String // full description
+  price            String   @default("") // display text, e.g. "₦7,500"
+  selarUrl         String   @default("") // primary purchase link (Selar)
+  externalUrl      String? // optional alternative purchase link
+  cover            String? // file name inside UPLOAD_DIR
+  published        Boolean  @default(true)
+  featured         Boolean  @default(false)
+  sortOrder        Int      @default(0)
+  seoTitle         String?
+  seoDescription   String?
+  categoryId       String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  category     Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  benefits     Benefit[]
+  testimonials Testimonial[]
+  previews     BookPreview[]
+  clicks       SelarClick[]
+  heroFor      SiteSettings[]  @relation("HeroBook")
+
+  @@index([published, sortOrder])
+  @@index([categoryId])
+  @@index([featured])
+}
+
+model Benefit {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  icon        String   @default("star") // key of a built-in icon
+  iconImage   String? // optional uploaded icon (file name inside UPLOAD_DIR)
+  bookId      String? // null = shown on the homepage for every book
+  sortOrder   Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  book Book? @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@index([bookId, published, sortOrder])
+}
+
+model Testimonial {
+  id          String   @id @default(cuid())
+  name        String
+  description String // testimonial text
+  image       String? // customer photo / testimonial image (file name inside UPLOAD_DIR)
+  rating      Int? // 1-5, optional
+  bookId      String?
+  sortOrder   Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  book Book? @relation(fields: [bookId], references: [id], onDelete: SetNull)
+
+  @@index([published, sortOrder])
+  @@index([bookId])
+}
+
+model BookPreview {
+  id          String   @id @default(cuid())
+  bookId      String
+  image       String // file name inside UPLOAD_DIR
+  description String   @default("")
+  sortOrder   Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@index([bookId, published, sortOrder])
+}
+
+// ---------------------------------------------------------------------------
+// Audience
+// ---------------------------------------------------------------------------
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique // stored lower-case
+  source    String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String?
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([read, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Selar outbound-click tracking (clicks only; completed purchases happen on
+// Selar and are NOT tracked here).
+// ---------------------------------------------------------------------------
+
+model SelarClick {
+  id         String   @id @default(cuid())
+  bookId     String?
+  bookTitle  String
+  sourcePage String // path the click came from, e.g. "/" or "/books/my-book"
+  placement  String   @default("") // which button, e.g. "hero", "book-card"
+  createdAt  DateTime @default(now())
+
+  // History is kept when a book is deleted (bookTitle is a snapshot).
+  book Book? @relation(fields: [bookId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([bookId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Website settings (single row, id = "main"). Empty text falls back to the
+// default copy in lib/settings.ts for the fields that need it.
+// ---------------------------------------------------------------------------
+
+model SiteSettings {
+  id String @id @default("main")
+
+  siteName String @default("")
+
+  heroEyebrow          String  @default("")
+  heroHeadline         String  @default("")
+  heroDescription      String  @default("")
+  heroCtaText          String  @default("")
+  heroSecondaryCtaText String  @default("")
+  heroBookId           String?
+
+  benefitsEyebrow String @default("")
+  benefitsHeading String @default("")
+
+  whyEyebrow  String @default("")
+  whyHeading  String @default("")
+  whyBody     String @default("")
+  whyPoints   String @default("") // one selling point per line
+  whyCtaText  String @default("")
+  whyImage    String? // file name inside UPLOAD_DIR
+
+  featuredHeading     String @default("")
+  testimonialsHeading String @default("")
+  previewsHeading     String @default("")
+  previewsIntro       String @default("")
+
+  ctaHeadline    String @default("")
+  ctaDescription String @default("")
+  ctaButtonText  String @default("")
+
+  newsletterHeading String @default("")
+  newsletterText    String @default("")
+
+  contactHeading String @default("")
+  contactIntro   String @default("")
+  contactEmail   String @default("")
+  contactPhone   String @default("")
+  instagramUrl   String @default("")
+  facebookUrl    String @default("")
+  twitterUrl     String @default("")
+  tiktokUrl      String @default("")
+  youtubeUrl     String @default("")
+
+  footerText     String @default("")
+  seoTitle       String @default("")
+  seoDescription String @default("")
+
+  updatedAt DateTime @updatedAt
+
+  heroBook Book? @relation("HeroBook", fields: [heroBookId], references: [id], onDelete: SetNull)
+}
+
+// ---------------------------------------------------------------------------
+// Uploaded images (book covers, previews, testimonial photos...). The other
+// tables store only the file name, which is this table's id.
+// ---------------------------------------------------------------------------
+
+model StoredImage {
+  id        String   @id // "<uuid>.png|jpg|webp"
+  mime      String
+  data      Bytes
+  createdAt DateTime @default(now())
+}

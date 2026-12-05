@@ -1,0 +1,20 @@
+/node_modules
+/.next/cache/
+/.next/dev/
+/out/
+.DS_Store
+*.pem
+npm-debug.log*
+next-env.d.ts
+
+# local environment
+.env
+.env.local
+
+# local database and uploaded covers (your data)
+/prisma/*.db
+/prisma/*.db-journal
+/uploads/*
+!/uploads/.gitkeep
+.vs/
+/.next/
