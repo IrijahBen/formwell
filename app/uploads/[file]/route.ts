@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { db } from '@/lib/db';
 import { FILE_RE } from '@/lib/uploads';
 
@@ -19,12 +18,4 @@ export async function GET(_req: Request, { params }: { params: Promise<{ file: s
       'X-Content-Type-Options': 'nosniff',
     },
   });
-=======
-import { NextResponse } from 'next/server';
-
-export const dynamic = 'force-dynamic';
-
-export async function GET() {
-  return new NextResponse('Not found', { status: 404 });
->>>>>>> 24de05156a0b32c53d62c0cf60f523e73edbe2ad
 }
